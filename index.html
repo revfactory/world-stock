@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GLOBAL MARKETS · Live Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#05060a;
+    --bg-1:#0a0d14;
+    --bg-2:#0f131c;
+    --line:rgba(255,255,255,0.06);
+    --line-2:rgba(255,255,255,0.12);
+    --text:#e9edf5;
+    --text-dim:#7a8294;
+    --text-mute:#4a5160;
+    --up:#00e0a4;
+    --up-glow:rgba(0,224,164,0.35);
+    --down:#ff4d6d;
+    --down-glow:rgba(255,77,109,0.35);
+    --accent:#7c5cff;
+    --gold:#ffb547;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg-0);
+    color:var(--text);
+    font-family:'Inter','Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif;
+    overflow-x:hidden;
+    min-height:100vh;
+    position:relative;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* Animated background */
+  .bg-grid{
+    position:fixed; inset:0; z-index:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size:60px 60px;
+    mask-image:radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+    pointer-events:none;
+  }
+  .bg-orb{
+    position:fixed; border-radius:50%; filter:blur(120px); opacity:0.35;
+    pointer-events:none; z-index:0;
+    animation:float 18s ease-in-out infinite;
+  }
+  .bg-orb.a{ width:520px; height:520px; background:radial-gradient(circle,#7c5cff 0%, transparent 65%); top:-200px; left:-150px;}
+  .bg-orb.b{ width:600px; height:600px; background:radial-gradient(circle,#00e0a4 0%, transparent 65%); bottom:-250px; right:-180px; animation-delay:-6s;}
+  .bg-orb.c{ width:400px; height:400px; background:radial-gradient(circle,#ff4d6d 0%, transparent 65%); top:40%; left:50%; animation-delay:-12s; opacity:0.18;}
+  @keyframes float{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    33%{ transform:translate(40px,-30px) scale(1.08); }
+    66%{ transform:translate(-30px,40px) scale(0.95); }
+  }
+
+  /* ====== Ticker tape ====== */
+  .ticker{
+    position:relative; z-index:5;
+    border-bottom:1px solid var(--line);
+    background:rgba(5,6,10,0.7);
+    backdrop-filter:blur(20px);
+    overflow:hidden;
+    height:44px;
+    display:flex; align-items:center;
+  }
+  .ticker-label{
+    flex-shrink:0;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px; font-weight:600; letter-spacing:0.2em;
+    padding:0 18px;
+    color:var(--bg-0);
+    background:var(--up);
+    height:100%;
+    display:flex; align-items:center;
+    position:relative;
+    z-index:2;
+  }
+  .ticker-label::after{
+    content:''; position:absolute; right:-12px; top:0; bottom:0; width:12px;
+    background:linear-gradient(90deg, var(--up), transparent);
+  }
+  .ticker-track{
+    display:flex; gap:40px;
+    animation: scroll 60s linear infinite;
+    flex-shrink:0;
+    padding-left:30px;
+    white-space:nowrap;
+  }
+  .ticker-item{
+    display:inline-flex; align-items:center; gap:10px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+  }
+  .ticker-item .sym{ font-weight:600; color:var(--text); letter-spacing:0.05em;}
+  .ticker-item .px{ color:var(--text-dim);}
+  .ticker-item .chg{ font-weight:600;}
+  .ticker-item .chg.up{ color:var(--up);}
+  .ticker-item .chg.down{ color:var(--down);}
+  @keyframes scroll{
+    from{ transform:translateX(0); }
+    to{ transform:translateX(-50%); }
+  }
+
+  /* ====== Top bar ====== */
+  .topbar{
+    position:relative; z-index:5;
+    padding:24px 48px;
+    display:flex; align-items:center; justify-content:space-between;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    display:flex; align-items:center; gap:14px;
+  }
+  .brand-mark{
+    width:38px; height:38px; border-radius:10px;
+    background:linear-gradient(135deg, #7c5cff, #00e0a4);
+    display:grid; place-items:center;
+    box-shadow:0 0 30px rgba(124,92,255,0.4);
+    position:relative;
+  }
+  .brand-mark::after{
+    content:''; position:absolute; inset:1px; border-radius:9px;
+    background:var(--bg-0);
+  }
+  .brand-mark svg{ position:relative; z-index:2;}
+  .brand-text h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:18px; font-weight:700; letter-spacing:0.05em;
+    line-height:1;
+  }
+  .brand-text p{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px; color:var(--text-mute); letter-spacing:0.25em;
+    margin-top:4px;
+  }
+  .topbar-right{
+    display:flex; align-items:center; gap:28px;
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+  .live-dot{
+    display:inline-flex; align-items:center; gap:8px;
+    color:var(--up);
+  }
+  .live-dot::before{
+    content:''; width:8px; height:8px; border-radius:50%; background:var(--up);
+    box-shadow:0 0 10px var(--up-glow);
+    animation:pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; transform:scale(1);}
+    50%{ opacity:0.4; transform:scale(0.8);}
+  }
+  .clock{ color:var(--text-dim); letter-spacing:0.1em;}
+  .clock b{ color:var(--text); font-weight:500;}
+
+  /* ====== Hero ====== */
+  .hero{
+    position:relative; z-index:3;
+    padding:60px 48px 40px;
+    display:grid; grid-template-columns: 1.2fr 1fr; gap:48px;
+    align-items:end;
+    border-bottom:1px solid var(--line);
+  }
+  .hero-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(48px, 7vw, 96px);
+    font-weight:700; line-height:0.95; letter-spacing:-0.04em;
+  }
+  .hero-title .grad{
+    background:linear-gradient(120deg, #fff 0%, #7c5cff 40%, #00e0a4 70%, #fff 100%);
+    background-size:200% 100%;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:shimmer 8s linear infinite;
+  }
+  @keyframes shimmer{
+    from{ background-position:0% 50%;}
+    to{ background-position:200% 50%;}
+  }
+  .hero-title .dim{ color:var(--text-mute);}
+  .hero-sub{
+    margin-top:18px;
+    font-size:15px; color:var(--text-dim); max-width:540px; line-height:1.6;
+  }
+  .hero-stats{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:24px;
+  }
+  .hero-stat{
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 20px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0));
+  }
+  .hero-stat .k{
+    font-family:'JetBrains Mono',monospace; font-size:10px;
+    color:var(--text-mute); letter-spacing:0.2em; margin-bottom:8px;
+  }
+  .hero-stat .v{
+    font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:600;
+  }
+  .hero-stat .v.up{ color:var(--up);}
+  .hero-stat .v.down{ color:var(--down);}
+  .hero-stat .sub{
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--text-dim); margin-top:6px;
+  }
+
+  /* ====== Featured / KOSPI big card ====== */
+  .featured{
+    position:relative; z-index:3;
+    padding:40px 48px;
+    display:grid; grid-template-columns: 1.4fr 1fr; gap:24px;
+    border-bottom:1px solid var(--line);
+  }
+  .card{
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0)) ,
+      var(--bg-1);
+    padding:28px;
+    position:relative;
+    overflow:hidden;
+    transition:border-color 0.3s, transform 0.3s;
+  }
+  .card::before{
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(800px circle at var(--mx,50%) var(--my,0%), rgba(124,92,255,0.08), transparent 40%);
+    opacity:0; transition:opacity 0.4s;
+    pointer-events:none;
+  }
+  .card:hover::before{ opacity:1; }
+  .card:hover{ border-color:var(--line-2); }
+
+  .card-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    margin-bottom:18px;
+  }
+  .flag{
+    width:28px; height:20px; border-radius:4px; overflow:hidden;
+    display:inline-block; vertical-align:middle;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.1);
+  }
+  .card-title{
+    display:flex; align-items:center; gap:12px;
+  }
+  .card-title h3{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:20px; font-weight:600;
+  }
+  .card-title .sym{
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--text-mute); letter-spacing:0.15em; margin-top:2px;
+  }
+  .session-tag{
+    font-family:'JetBrains Mono',monospace; font-size:10px;
+    padding:4px 10px; border-radius:999px;
+    border:1px solid var(--line-2);
+    letter-spacing:0.15em;
+  }
+  .session-tag.open{ color:var(--up); border-color:rgba(0,224,164,0.3);}
+  .session-tag.close{ color:var(--text-mute);}
+  .session-tag.pre{ color:var(--gold); border-color:rgba(255,181,71,0.3);}
+
+  .big-price{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:64px; font-weight:600; line-height:1; letter-spacing:-0.03em;
+    margin-bottom:8px;
+  }
+  .big-change{
+    display:flex; align-items:baseline; gap:14px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:18px; font-weight:600;
+  }
+  .big-change.up{ color:var(--up); text-shadow:0 0 24px var(--up-glow);}
+  .big-change.down{ color:var(--down); text-shadow:0 0 24px var(--down-glow);}
+  .big-change .arrow{ font-size:20px;}
+  .big-change .pct{ font-size:14px; opacity:0.8;}
+
+  .spark-wrap{ margin-top:24px; height:120px; position:relative;}
+  .spark-wrap svg{ width:100%; height:100%; display:block;}
+
+  .meta-grid{
+    margin-top:24px;
+    display:grid; grid-template-columns:repeat(4,1fr); gap:20px;
+    border-top:1px solid var(--line);
+    padding-top:20px;
+  }
+  .meta-grid .m{
+    font-family:'JetBrains Mono',monospace;
+  }
+  .meta-grid .m .k{
+    font-size:10px; color:var(--text-mute); letter-spacing:0.15em; margin-bottom:6px;
+  }
+  .meta-grid .m .v{ font-size:14px; color:var(--text); font-weight:500;}
+
+  /* Side card */
+  .side-stack{ display:flex; flex-direction:column; gap:24px;}
+
+  /* World heat strip */
+  .world-strip{
+    display:flex; gap:8px;
+  }
+  .strip-cell{
+    flex:1;
+    border-radius:8px;
+    padding:14px 12px;
+    border:1px solid var(--line);
+    position:relative;
+    overflow:hidden;
+    cursor:pointer;
+    transition:transform 0.2s, border-color 0.2s;
+  }
+  .strip-cell:hover{ transform:translateY(-2px); border-color:var(--line-2);}
+  .strip-cell .region{
+    font-family:'JetBrains Mono',monospace; font-size:9px;
+    color:var(--text-mute); letter-spacing:0.2em;
+  }
+  .strip-cell .v{
+    font-family:'Space Grotesk',sans-serif; font-size:18px;
+    font-weight:600; margin-top:6px;
+  }
+  .strip-cell .v.up{ color:var(--up);}
+  .strip-cell .v.down{ color:var(--down);}
+
+  /* ====== Section title ====== */
+  .section{
+    position:relative; z-index:3;
+    padding:48px 48px;
+  }
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    margin-bottom:28px;
+  }
+  .section-head h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:32px; font-weight:600; letter-spacing:-0.02em;
+  }
+  .section-head .sub{
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--text-mute); letter-spacing:0.2em; margin-top:6px;
+  }
+  .filter-pills{
+    display:flex; gap:8px;
+  }
+  .pill{
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    padding:8px 14px; border-radius:999px;
+    border:1px solid var(--line-2);
+    color:var(--text-dim);
+    cursor:pointer;
+    letter-spacing:0.1em;
+    transition:all 0.2s;
+  }
+  .pill:hover{ color:var(--text); border-color:var(--text-dim);}
+  .pill.active{ background:var(--text); color:var(--bg-0); border-color:var(--text);}
+
+  /* Index grid */
+  .index-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px,1fr));
+    gap:16px;
+  }
+  .idx-card{
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px;
+    background:var(--bg-1);
+    position:relative;
+    overflow:hidden;
+    transition:all 0.25s;
+    cursor:pointer;
+  }
+  .idx-card::after{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:transparent;
+    transition:background 0.25s;
+  }
+  .idx-card.up::after{ background:var(--up); box-shadow:0 0 16px var(--up-glow);}
+  .idx-card.down::after{ background:var(--down); box-shadow:0 0 16px var(--down-glow);}
+  .idx-card:hover{ transform:translateY(-3px); border-color:var(--line-2);}
+  .idx-head{ display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .idx-head .name{
+    font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600;
+  }
+  .idx-head .sym{
+    font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-mute);
+    letter-spacing:0.15em; margin-left:auto;
+  }
+  .idx-price{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:26px; font-weight:600; letter-spacing:-0.02em;
+  }
+  .idx-change{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px; font-weight:600;
+    margin-top:6px;
+    display:flex; gap:10px;
+  }
+  .idx-change.up{ color:var(--up);}
+  .idx-change.down{ color:var(--down);}
+  .idx-spark{
+    margin-top:14px; height:46px;
+  }
+  .idx-spark svg{ width:100%; height:100%;}
+
+  /* ====== FX / Commodities ====== */
+  .dual{
+    display:grid; grid-template-columns:1fr 1fr; gap:24px;
+  }
+  .panel{
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:24px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0)),
+      var(--bg-1);
+  }
+  .panel h3{
+    font-family:'Space Grotesk',sans-serif; font-size:14px; font-weight:600;
+    letter-spacing:0.15em; text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:18px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .panel h3::before{
+    content:''; width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 10px var(--accent);
+  }
+  .row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 0;
+    border-bottom:1px dashed var(--line);
+  }
+  .row:last-child{ border-bottom:none;}
+  .row .l{
+    display:flex; align-items:center; gap:12px;
+  }
+  .row .l .ic{
+    width:32px; height:32px; border-radius:8px;
+    display:grid; place-items:center;
+    background:rgba(255,255,255,0.04); border:1px solid var(--line);
+    font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:700;
+  }
+  .row .l .nm{
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:500;
+  }
+  .row .l .nm small{
+    font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-mute);
+    display:block; letter-spacing:0.1em; margin-top:2px;
+  }
+  .row .r{
+    text-align:right;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .row .r .px{ font-size:13px; font-weight:600;}
+  .row .r .ch{ font-size:11px; margin-top:2px;}
+  .row .r .ch.up{ color:var(--up);}
+  .row .r .ch.down{ color:var(--down);}
+
+  /* ====== Footer / market hours ====== */
+  .market-clocks{
+    position:relative; z-index:3;
+    padding:32px 48px 48px;
+    border-top:1px solid var(--line);
+    background:rgba(255,255,255,0.01);
+  }
+  .clock-grid{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:16px;
+  }
+  .clock-cell{
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+  }
+  .clock-cell .ct{
+    font-family:'JetBrains Mono',monospace; font-size:10px;
+    color:var(--text-mute); letter-spacing:0.2em;
+  }
+  .clock-cell .ti{
+    font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:600;
+    margin-top:6px;
+  }
+  .clock-cell .st{
+    margin-top:8px;
+    font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:0.1em;
+  }
+  .clock-cell .st.open{ color:var(--up);}
+  .clock-cell .st.close{ color:var(--text-mute);}
+
+  .footer{
+    text-align:center;
+    padding:24px 48px 36px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px; color:var(--text-mute); letter-spacing:0.2em;
+    position:relative; z-index:3;
+  }
+
+  /* Responsive */
+  @media (max-width:980px){
+    .hero{ grid-template-columns:1fr; gap:24px; padding:40px 24px;}
+    .featured{ grid-template-columns:1fr; padding:24px;}
+    .section{ padding:32px 24px;}
+    .topbar{ padding:18px 24px;}
+    .market-clocks{ padding:24px;}
+    .clock-grid{ grid-template-columns:repeat(3,1fr);}
+    .dual{ grid-template-columns:1fr;}
+    .meta-grid{ grid-template-columns:repeat(2,1fr);}
+    .big-price{ font-size:48px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-orb a"></div>
+<div class="bg-orb b"></div>
+<div class="bg-orb c"></div>
+
+<!-- ============ TICKER ============ -->
+<div class="ticker">
+  <div class="ticker-label">● LIVE FEED</div>
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<!-- ============ TOPBAR ============ -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M3 17L9 11L13 15L21 7" stroke="url(#g)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M15 7H21V13" stroke="url(#g)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#7c5cff"/><stop offset="1" stop-color="#00e0a4"/></linearGradient></defs>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>PULSE / GLOBAL MARKETS</h1>
+      <p>REAL-TIME · WORLDWIDE INDICES</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="live-dot">LIVE</span>
+    <span class="clock" id="clock"><b>--:--:--</b> KST</span>
+  </div>
+</div>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div>
+    <div class="hero-title">
+      <div class="grad">THE WORLD</div>
+      <div class="dim">IS TRADING.</div>
+    </div>
+    <p class="hero-sub">
+      세계 주요 증시·통화·원자재의 흐름을 한 화면에서. AI 랠리, 인플레이션, 금리, 유가 — 모든 신호가 여기 모여 있습니다.
+    </p>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="k">GLOBAL CAP</div>
+      <div class="v">$142.8<span style="font-size:18px;color:var(--text-dim)">T</span></div>
+      <div class="sub up" style="color:var(--up)">+ $2.4T · 24H</div>
+    </div>
+    <div class="hero-stat">
+      <div class="k">FEAR & GREED</div>
+      <div class="v" style="color:var(--gold)">76</div>
+      <div class="sub" style="color:var(--gold)">EXTREME GREED</div>
+    </div>
+    <div class="hero-stat">
+      <div class="k">VIX</div>
+      <div class="v down">13.4</div>
+      <div class="sub" style="color:var(--down)">− 4.2% · LOW VOL</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FEATURED KOSPI ============ -->
+<section class="featured">
+  <div class="card" id="kospiCard">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="flag" style="background:linear-gradient(180deg,#fff 33%,#cd2e3a 33% 66%,#0047a0 66%);"></span>
+        <div>
+          <h3>KOSPI Composite</h3>
+          <div class="sym">KS11 · SEOUL · 한국</div>
+        </div>
+      </div>
+      <span class="session-tag close">SESSION CLOSED</span>
+    </div>
+
+    <div class="big-price">7,643.<span style="color:var(--text-dim)">15</span></div>
+    <div class="big-change down">
+      <span class="arrow">▼</span>
+      <span>179.09</span>
+      <span class="pct">(−2.29%)</span>
+    </div>
+
+    <div class="spark-wrap" id="kospiSpark"></div>
+
+    <div class="meta-grid">
+      <div class="m"><div class="k">OPEN</div><div class="v">7,953.41</div></div>
+      <div class="m"><div class="k">HIGH</div><div class="v">7,999.67</div></div>
+      <div class="m"><div class="k">LOW</div><div class="v">7,421.71</div></div>
+      <div class="m"><div class="k">YTD</div><div class="v" style="color:var(--up)">+82.0%</div></div>
+    </div>
+  </div>
+
+  <div class="side-stack">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <div>
+            <h3>KOSDAQ</h3>
+            <div class="sym">KQ11 · 코스닥</div>
+          </div>
+        </div>
+        <span class="session-tag close">CLOSED</span>
+      </div>
+      <div class="big-price" style="font-size:42px;">1,179.<span style="color:var(--text-dim)">29</span></div>
+      <div class="big-change down">
+        <span class="arrow">▼</span><span>28.04</span>
+        <span class="pct">(−2.32%)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <div>
+            <h3>World Heat</h3>
+            <div class="sym">REGIONAL · 24H</div>
+          </div>
+        </div>
+      </div>
+      <div class="world-strip">
+        <div class="strip-cell" style="background:linear-gradient(180deg,rgba(255,77,109,0.18),transparent);">
+          <div class="region">ASIA</div>
+          <div class="v down">−1.84%</div>
+        </div>
+        <div class="strip-cell" style="background:linear-gradient(180deg,rgba(0,224,164,0.14),transparent);">
+          <div class="region">EUROPE</div>
+          <div class="v up">+0.62%</div>
+        </div>
+        <div class="strip-cell" style="background:linear-gradient(180deg,rgba(0,224,164,0.22),transparent);">
+          <div class="region">AMERICAS</div>
+          <div class="v up">+1.08%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAJOR INDICES ============ -->
+<section class="section">
+  <div class="section-head">
+    <div>
+      <h2>Major Indices</h2>
+      <div class="sub">WORLD · BENCHMARK</div>
+    </div>
+    <div class="filter-pills">
+      <div class="pill active">ALL</div>
+      <div class="pill">ASIA</div>
+      <div class="pill">EUROPE</div>
+      <div class="pill">AMERICAS</div>
+    </div>
+  </div>
+  <div class="index-grid" id="indexGrid"></div>
+</section>
+
+<!-- ============ FX & COMMODITIES ============ -->
+<section class="section">
+  <div class="dual">
+    <div class="panel">
+      <h3>FX · Currencies</h3>
+      <div id="fxList"></div>
+    </div>
+    <div class="panel">
+      <h3>Commodities · Crypto</h3>
+      <div id="commList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MARKET CLOCKS ============ -->
+<section class="market-clocks">
+  <div class="section-head" style="margin-bottom:20px;">
+    <div>
+      <h2 style="font-size:22px;">Market Hours</h2>
+      <div class="sub">WORLDWIDE</div>
+    </div>
+  </div>
+  <div class="clock-grid" id="clockGrid"></div>
+</section>
+
+<div class="footer">
+  PULSE / GLOBAL MARKETS · LAST UPDATED 2026.05.13 · DATA IS INDICATIVE
+</div>
+
+<script>
+/* ============== DATA ============== */
+const tickerData = [
+  ['KOSPI','7,643.15','-2.29','down'],
+  ['KOSDAQ','1,179.29','-2.32','down'],
+  ['NIKKEI','42,818.50','+0.84','up'],
+  ['HANG SENG','24,156.20','-0.42','down'],
+  ['SHANGHAI','3,489.61','+0.31','up'],
+  ['TAIWAN','25,402.10','+1.12','up'],
+  ['S&P 500','7,418.92','+1.06','up'],
+  ['NASDAQ','24,892.30','+1.84','up'],
+  ['DOW','46,710.50','+0.74','up'],
+  ['FTSE 100','9,124.08','+0.41','up'],
+  ['DAX','22,890.15','+0.62','up'],
+  ['CAC 40','8,612.40','+0.55','up'],
+  ['BTC','$98,420','+2.14','up'],
+  ['ETH','$4,820','+3.42','up'],
+  ['GOLD','$3,184','+0.18','up'],
+  ['WTI','$74.22','-1.24','down'],
+  ['USD/KRW','1,348.20','+0.32','up'],
+  ['EUR/USD','1.0942','+0.12','up'],
+];
+
+const indicesData = [
+  {name:'Nikkei 225', sym:'N225', country:'JP', price:'42,818.50', chg:'+356.40', pct:'+0.84%', dir:'up', flag:'linear-gradient(180deg,#fff 50%, #fff 50%);position:relative;', flagInner:'<span style="position:absolute;inset:0;display:grid;place-items:center;"><span style="width:10px;height:10px;border-radius:50%;background:#bc002d;"></span></span>'},
+  {name:'Hang Seng', sym:'HSI', country:'HK', price:'24,156.20', chg:'-101.84', pct:'-0.42%', dir:'down', flag:'#bc1230;'},
+  {name:'Shanghai Comp.', sym:'SSEC', country:'CN', price:'3,489.61', chg:'+10.84', pct:'+0.31%', dir:'up', flag:'#ee1c25;'},
+  {name:'TAIEX', sym:'TWII', country:'TW', price:'25,402.10', chg:'+281.40', pct:'+1.12%', dir:'up', flag:'linear-gradient(135deg,#000 0%,#000 35%,#fe0000 35% 100%);'},
+  {name:'NIFTY 50', sym:'NSEI', country:'IN', price:'27,184.30', chg:'+186.10', pct:'+0.69%', dir:'up', flag:'linear-gradient(180deg,#ff9933 33%,#fff 33% 66%,#138808 66%);'},
+  {name:'ASX 200', sym:'AXJO', country:'AU', price:'9,128.40', chg:'-18.20', pct:'-0.20%', dir:'down', flag:'#012169;'},
+  {name:'S&P 500', sym:'SPX', country:'US', price:'7,418.92', chg:'+77.84', pct:'+1.06%', dir:'up', flag:'linear-gradient(180deg,#bf0a30 0 30%, #fff 30% 60%, #002868 60%);'},
+  {name:'NASDAQ', sym:'IXIC', country:'US', price:'24,892.30', chg:'+449.20', pct:'+1.84%', dir:'up', flag:'linear-gradient(180deg,#bf0a30 0 30%, #fff 30% 60%, #002868 60%);'},
+  {name:'Dow Jones', sym:'DJI', country:'US', price:'46,710.50', chg:'+343.20', pct:'+0.74%', dir:'up', flag:'linear-gradient(180deg,#bf0a30 0 30%, #fff 30% 60%, #002868 60%);'},
+  {name:'Russell 2000', sym:'RUT', country:'US', price:'2,418.60', chg:'+22.80', pct:'+0.95%', dir:'up', flag:'linear-gradient(180deg,#bf0a30 0 30%, #fff 30% 60%, #002868 60%);'},
+  {name:'TSX', sym:'GSPTSE', country:'CA', price:'26,481.20', chg:'+118.40', pct:'+0.45%', dir:'up', flag:'#ff0000;'},
+  {name:'Bovespa', sym:'BVSP', country:'BR', price:'142,810', chg:'-820', pct:'-0.57%', dir:'down', flag:'#009c3b;'},
+  {name:'FTSE 100', sym:'FTSE', country:'UK', price:'9,124.08', chg:'+37.20', pct:'+0.41%', dir:'up', flag:'linear-gradient(135deg,#012169 25%,#fff 25% 35%,#c8102e 35% 45%,#fff 45% 55%,#c8102e 55% 65%,#fff 65% 75%,#012169 75%);'},
+  {name:'DAX', sym:'GDAXI', country:'DE', price:'22,890.15', chg:'+141.20', pct:'+0.62%', dir:'up', flag:'linear-gradient(180deg,#000 33%,#dd0000 33% 66%,#ffce00 66%);'},
+  {name:'CAC 40', sym:'FCHI', country:'FR', price:'8,612.40', chg:'+47.30', pct:'+0.55%', dir:'up', flag:'linear-gradient(90deg,#002395 33%,#fff 33% 66%,#ed2939 66%);'},
+  {name:'EURO STOXX', sym:'STOXX50E', country:'EU', price:'5,612.80', chg:'+28.40', pct:'+0.51%', dir:'up', flag:'#003399;'},
+];
+
+const fxData = [
+  ['USD','KRW','1,348.20','+0.32%','up'],
+  ['EUR','USD','1.0942','+0.12%','up'],
+  ['USD','JPY','148.72','-0.42%','down'],
+  ['GBP','USD','1.2842','+0.21%','up'],
+  ['USD','CNY','7.2418','+0.05%','up'],
+  ['DXY','','104.82','-0.18%','down'],
+];
+
+const commData = [
+  ['🥇','GOLD','$3,184.20','+0.18%','up'],
+  ['🛢','WTI CRUDE','$74.22','-1.24%','down'],
+  ['🛢','BRENT','$78.40','-0.94%','down'],
+  ['🥈','SILVER','$38.42','+1.42%','up'],
+  ['₿','BITCOIN','$98,420','+2.14%','up'],
+  ['Ξ','ETHEREUM','$4,820','+3.42%','up'],
+];
+
+const clocks = [
+  {city:'SEOUL', tz:9, open:9, close:15.5},
+  {city:'TOKYO', tz:9, open:9, close:15},
+  {city:'HONG KONG', tz:8, open:9.5, close:16},
+  {city:'LONDON', tz:0, open:8, close:16.5},
+  {city:'NEW YORK', tz:-5, open:9.5, close:16},
+  {city:'FRANKFURT', tz:1, open:9, close:17.5},
+];
+
+/* ============== TICKER ============== */
+const tt = document.getElementById('tickerTrack');
+const tdouble = [...tickerData, ...tickerData];
+tt.innerHTML = tdouble.map(([s,p,c,d])=>
+  `<span class="ticker-item">
+    <span class="sym">${s}</span>
+    <span class="px">${p}</span>
+    <span class="chg ${d}">${d==='up'?'▲':'▼'} ${c}%</span>
+  </span>`).join('');
+
+/* ============== KOSPI SPARK ============== */
+function sparkPath(data, w, h, pad=4){
+  const min = Math.min(...data), max=Math.max(...data);
+  const rng = max-min || 1;
+  return data.map((v,i)=>{
+    const x = pad + (i/(data.length-1))*(w-pad*2);
+    const y = h-pad - ((v-min)/rng)*(h-pad*2);
+    return `${i===0?'M':'L'} ${x.toFixed(2)} ${y.toFixed(2)}`;
+  }).join(' ');
+}
+function makeSpark(container, data, dir, big=false){
+  const w=container.clientWidth || 600, h=container.clientHeight || (big?120:46);
+  const path = sparkPath(data,w,h, big?8:3);
+  const fillPath = path + ` L ${w-(big?8:3)} ${h-(big?8:3)} L ${big?8:3} ${h-(big?8:3)} Z`;
+  const color = dir==='up'?'#00e0a4':'#ff4d6d';
+  const gid = 'g'+Math.random().toString(36).slice(2,8);
+  container.innerHTML = `
+    <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${fillPath}" fill="url(#${gid})"/>
+      <path d="${path}" fill="none" stroke="${color}" stroke-width="${big?2:1.5}" stroke-linejoin="round" stroke-linecap="round"
+        style="filter:drop-shadow(0 0 4px ${color}66)"/>
+    </svg>`;
+}
+
+function genSeries(n, trend, vol){
+  let v = 100;
+  const arr=[];
+  for(let i=0;i<n;i++){
+    v += (Math.random()-0.5+trend)*vol;
+    arr.push(v);
+  }
+  return arr;
+}
+
+/* KOSPI big spark - down trajectory with recent drop */
+const kospiSeries = [
+  7822, 7860, 7920, 7980, 7999, 7960, 7900, 7820, 7700,
+  7580, 7470, 7421, 7480, 7560, 7610, 7640, 7660, 7643
+];
+makeSpark(document.getElementById('kospiSpark'), kospiSeries, 'down', true);
+
+/* ============== INDEX GRID ============== */
+const grid = document.getElementById('indexGrid');
+grid.innerHTML = indicesData.map((idx,i)=>{
+  return `
+    <div class="idx-card ${idx.dir}" data-i="${i}">
+      <div class="idx-head">
+        <span class="flag" style="background:${idx.flag};${idx.flagInner?'':''}">${idx.flagInner||''}</span>
+        <span class="name">${idx.name}</span>
+        <span class="sym">${idx.sym}</span>
+      </div>
+      <div class="idx-price">${idx.price}</div>
+      <div class="idx-change ${idx.dir}">
+        <span>${idx.dir==='up'?'▲':'▼'} ${idx.chg}</span>
+        <span>${idx.pct}</span>
+      </div>
+      <div class="idx-spark" id="spk-${i}"></div>
+    </div>`;
+}).join('');
+
+indicesData.forEach((idx,i)=>{
+  const cont = document.getElementById('spk-'+i);
+  const series = genSeries(30, idx.dir==='up'?0.04:-0.04, 1.6);
+  makeSpark(cont, series, idx.dir, false);
+});
+
+/* ============== FX / COMMODITIES ============== */
+const fxList = document.getElementById('fxList');
+fxList.innerHTML = fxData.map(([a,b,p,c,d])=>`
+  <div class="row">
+    <div class="l">
+      <div class="ic">${a.slice(0,3)}</div>
+      <div class="nm">${a}${b?' / '+b:''}<small>${a==='DXY'?'DOLLAR INDEX':a+' to '+(b||'')}</small></div>
+    </div>
+    <div class="r">
+      <div class="px">${p}</div>
+      <div class="ch ${d}">${d==='up'?'▲':'▼'} ${c}</div>
+    </div>
+  </div>`).join('');
+
+const commList = document.getElementById('commList');
+commList.innerHTML = commData.map(([ic,nm,p,c,d])=>`
+  <div class="row">
+    <div class="l">
+      <div class="ic" style="font-size:14px;">${ic}</div>
+      <div class="nm">${nm}<small>SPOT · USD</small></div>
+    </div>
+    <div class="r">
+      <div class="px">${p}</div>
+      <div class="ch ${d}">${d==='up'?'▲':'▼'} ${c}</div>
+    </div>
+  </div>`).join('');
+
+/* ============== CLOCKS ============== */
+function pad(n){return String(n).padStart(2,'0');}
+function updateClocks(){
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset()*60000;
+  const cg = document.getElementById('clockGrid');
+  cg.innerHTML = clocks.map(c=>{
+    const local = new Date(utc + c.tz*3600000);
+    const h = local.getHours(), m = local.getMinutes(), s=local.getSeconds();
+    const day = local.getDay();
+    const dec = h + m/60;
+    const isWeekday = day>=1 && day<=5;
+    const isOpen = isWeekday && dec>=c.open && dec<c.close;
+    return `<div class="clock-cell">
+      <div class="ct">${c.city}</div>
+      <div class="ti">${pad(h)}:${pad(m)}<span style="font-size:14px;color:var(--text-dim)">:${pad(s)}</span></div>
+      <div class="st ${isOpen?'open':'close'}">${isOpen?'● OPEN':'○ CLOSED'}</div>
+    </div>`;
+  }).join('');
+
+  // KST clock top
+  const kst = new Date(utc + 9*3600000);
+  document.getElementById('clock').innerHTML = `<b>${pad(kst.getHours())}:${pad(kst.getMinutes())}:${pad(kst.getSeconds())}</b> KST`;
+}
+updateClocks();
+setInterval(updateClocks, 1000);
+
+/* ============== Card hover light ============== */
+document.querySelectorAll('.card').forEach(c=>{
+  c.addEventListener('mousemove', e=>{
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', ((e.clientX - r.left)/r.width*100)+'%');
+    c.style.setProperty('--my', ((e.clientY - r.top)/r.height*100)+'%');
+  });
+});
+
+/* ============== Pills filter (visual) ============== */
+document.querySelectorAll('.pill').forEach(p=>{
+  p.addEventListener('click', ()=>{
+    document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+  });
+});
+
+/* ============== Resize handler for sparks ============== */
+let resizeT;
+window.addEventListener('resize', ()=>{
+  clearTimeout(resizeT);
+  resizeT = setTimeout(()=>{
+    makeSpark(document.getElementById('kospiSpark'), kospiSeries, 'down', true);
+    indicesData.forEach((idx,i)=>{
+      const cont = document.getElementById('spk-'+i);
+      const series = genSeries(30, idx.dir==='up'?0.04:-0.04, 1.6);
+      makeSpark(cont, series, idx.dir, false);
+    });
+  },150);
+});
+</script>
+</body>
+</html>
